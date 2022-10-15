@@ -1,0 +1,164 @@
+Provides a way to schedule Lua code to be run at a later date. Includes extra remote interfaces to cancel an instance of scheduled Lua code and update its persisted data.
+
+All of the Muppet Streamer effects include delay options, however, many other mods and direct Lua code do not include options to delay the effect. Often streamers will want to have some warning text or other effect happen before large events. This provides a way to achieve this without requiring the use of a mod to achieve the delay. In more complicated usage cases creating a dedicated mod to achieve the desired effect may be advisable, including if you need to react to Factorio events.
+
+This is a more technically involved code helper function, rather than a friendly streamer effect that can be just copy & pasted in to your game. As such the streamer will need to be comfortable writing Lua code and handling any edge cases (i.e. a player dyeing during the delay) within their Lua code.
+
+
+
+# Add delayed Lua function
+
+This remote interface is the way to schedule a Lua code function to be run at a later date. Please read the usage notes carefully as there are many limitations and considerations to its usage.
+
+#### Syntax
+
+```
+remote.call("muppet_streamer", "add_delayed_lua", [DELAY], [FUNCTION_STRING], [DATA])
+```
+
+#### Arguments
+
+| Argument Name | Required | Details |
+| --- | --- | --- |
+| DELAY | Mandatory | How many ticks before the Lua function is run. A `0` tick delay makes it happen instantly. |
+| FUNCTION_STRING | Mandatory | The Lua code you want run after the delay within a Lua function. The function will have the `DATA` argument passed in to it as its single parameter. The function must be converted to a string using `string.dump(FUNCTION)` and this string passed in. Passing in an actual Lua function will be rejected by Factorio. |
+| DATA | Optional | A Lua table that is passed in to the Lua function when it's run. This table is provided at scheduling time and persisted until the functions execution time. It is the only way to pass in data to the function. |
+
+#### Returns
+
+None of the returned values have to be captured in to a variable. The standard examples don't capture them as they aren't required for the delayed functions later usage.
+
+| Return order number | Details |
+| --- | --- |
+| First | The schedule Id of the delayed Lua function. This can be used by the `remove_delayed_lua` remote interface to cancel the scheduled Lua function. Typically only used in more complicated usage cases. See the `remove_delayed_lua` remote interface for usage examples. |
+
+#### Notes
+
+- The delayed Lua function is run in an error safe manner where any error is caught, rather than crashing the game. The high level error is printed to screen along with the name of a file created in the Factorio `script-data` folder with the full error details in it. These error detail files are only uniquely named within a single run of a single save game, as they are just the Id of the delayed Lua function and not unique across Factorio saves, etc.
+- If you pass in an actual Lua function, rather than the string version of it you will get an error from Factorio: `Cannot execute command. Error: Can't copy object of type function`.
+- The Lua function will be run in isolation to the Lua state when it was scheduled. This means you can't pass anything in to the function other than via the DATA Lua table. See the bad example below for further details. As the Lua function is stringified its references to any variable declared outside of it are lost before it is run. if you do this then when the delayed function runs you will likely get errors about: `attempt to index upvalue`.
+- The `DATA` passed in to each `add_delayed_lua` remote interface call is effectively deep copied when stored for running later. So a shared function data table passed in to multiple delayed Lua code remote interface calls won't be kept in sync between each delayed function.
+- This feature is save/load safe and is why a lot of the limitations/oddities of usage exist. These are required to avoid the end user having to make a mod to achieve the delay.
+
+#### Example - Concept
+
+A very simple demonstration of using a single delayed Lua function that prints to screen the game tick of when its queued and run. Includes demonstration passing in of data.
+
+```
+/sc
+local testFunction = function(data)
+    game.print(game.tick .. " - delayed - name: " .. data.name)
+end
+local data = {name = "me"}
+remote.call("muppet_streamer", "add_delayed_lua", 60, string.dump(testFunction), data)
+game.print(game.tick .. " - queued time")
+```
+
+#### Example - Multiple delayed Lua code
+
+Every second for 30 seconds the player will damage any vehicle they are in. We do this by scheduling a function to run every second for the next 30 seconds. With this function confirming the game state on each functions execution. The code is targetting player number 1 in the game.
+
+```
+/sc
+local damageVehicleFunction = function(data)
+    local player = data.player
+    if player.valid then
+        local vehicle = player.vehicle
+        if vehicle ~= nil then
+            local maxHealth = vehicle.prototype.max_health
+            vehicle.damage(maxHealth/10, player.force, "acid", player.character)
+        end
+    end
+end
+local data = {player = game.connected_players[1]}
+for i=0, 30 do
+    remote.call("muppet_streamer", "add_delayed_lua", i*60, string.dump(damageVehicleFunction), data)
+end
+```
+
+#### Example - Bad data passing
+
+A demonstration of passing bad data in to the delayed function code. These bad things are all titled `bad`. While they will work if you run the lua code directly, they won't survive the stringify process to store the delayed function in Factorio to make it save/load safe.
+
+```
+/sc
+local badVariable = "me"
+local badFunction = function()
+    game.print("bad function")
+end
+local testFunction = function(data)
+    game.print(badVariable)
+    badFunction()
+end
+remote.call("muppet_streamer", "add_delayed_lua", 60, string.dump(testFunction))
+```
+
+
+
+# Remove delayed Lua function
+
+This remote interface is the way to remove a previously scheduled Lua code function. It's only used in more complicated usage cases.
+
+#### Syntax
+
+```
+remote.call("muppet_streamer", "remove_delayed_lua", [SCHEDULE_ID])
+```
+
+#### Arguments
+
+| Argument Name | Required | Details |
+| --- | --- | --- |
+| SCHEDULE_ID | Mandatory | This is the schedule Id that the `add_delayed_lua` remote interface returns. |
+
+#### Notes
+
+- A trick to remove a series of later delayed Lua functions is to add them backwards (latest first). Then you can store the Id of each additional scheduled function and pass this in to the next function scheduled. This lets the earlier run functions know about the later queued functions. See the `Example - Cancel later scheduled functions` for demonstration.
+
+#### Example - Concept
+
+A very simple demonstration of adding 3 scheduled functions and then removing the middle one. So that only the first and third print to screen with their 1 second delay between each originally scheduled functions.
+
+```
+/sc
+local printRunFunction = function(data)
+    game.print("run: " .. data.name .. " at: " .. game.tick)
+end
+remote.call("muppet_streamer", "add_delayed_lua", 60, string.dump(printRunFunction), {name = "first"})
+local secondScheduledId = remote.call("muppet_streamer", "add_delayed_lua", 120, string.dump(printRunFunction), {name = "second"})
+remote.call("muppet_streamer", "add_delayed_lua", 180, string.dump(printRunFunction), {name = "third"})
+game.print("queued time: " .. game.tick)
+remote.call("muppet_streamer", "remove_delayed_lua", secondScheduledId)
+```
+
+#### Example - Cancel later scheduled functions
+
+Every second over 30 seconds we check if the player has no character. Assuming they were playing normally initially this would signify that they have died. Once we discover they have died we create a behemoth worm near their position, which should be their body still. We then remove all future delayed function calls in this series as otherwise every second for the remainder of the 30 seconds that the player remains dead we would add a new worm.
+
+The code is targetting player number 1 in the game. Also this example idea is on the edge of needing a proper mod as really it should react to the players death Factorio event, however, we are instead polling every second to see if they have just died.
+
+In the adding of the 30 delayed functions (1 per second) we add them backwards (latest first) so that we can build up a list of the scheduled function Ids to be run after the currently added delayed function. While we are adding them to the same `data` Lua table in the code during registering the delayed functions, remember that the `data` table is effectively DeepCopied upon receipt and so is in fact unique at each scheduled function's execution time.
+
+```
+/sc
+local playerDiedFunction = function(data)
+    local player = data.player
+    if player.valid then
+        if player.character == nil then
+            local surface = player.surface
+            local wormPosition = surface.find_non_colliding_position("behemoth-worm-turret", player.position, 10, 0.1)
+            if wormPosition ~= nil then
+                surface.create_entity({name="behemoth-worm-turret", position=wormPosition, force="enemy"})
+            end
+            for _, scheduleId in pairs(data.laterScheduleIds) do
+                remote.call("muppet_streamer", "remove_delayed_lua", scheduleId)
+            end
+        end
+    end
+end
+local data = {player = game.connected_players[1], laterScheduleIds = {}}
+for i=30, 0, -1 do
+    local scheduleId = remote.call("muppet_streamer", "add_delayed_lua", i*60, string.dump(playerDiedFunction), data)
+    data.laterScheduleIds[#data.laterScheduleIds+1] = scheduleId
+end
+```
