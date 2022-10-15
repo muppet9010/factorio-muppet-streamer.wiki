@@ -4,6 +4,8 @@ All of the Muppet Streamer effects include delay options, however, many other mo
 
 This is a more technically involved code helper function, rather than a friendly streamer effect that can be just copy & pasted in to your game. As such the streamer will need to be comfortable writing Lua code and handling any edge cases (i.e. a player dyeing during the delay) within their Lua code.
 
+-------------------------
+
 
 
 # Add delayed Lua function
@@ -49,7 +51,9 @@ A very simple demonstration of using a single delayed Lua function that prints t
 local testFunction = function(data)
     game.print(game.tick .. " - delayed - name: " .. data.name)
 end
+
 local data = {name = "me"}
+
 remote.call("muppet_streamer", "add_delayed_lua", 60, string.dump(testFunction), data)
 game.print(game.tick .. " - queued time")
 ```
@@ -61,16 +65,17 @@ Every second for 30 seconds the player will damage any vehicle they are in. We d
 ```
 /sc
 local damageVehicleFunction = function(data)
-    local player = data.player
-    if player.valid then
-        local vehicle = player.vehicle
+    if data.player.valid then
+        local vehicle = data.player.vehicle
         if vehicle ~= nil then
             local maxHealth = vehicle.prototype.max_health
-            vehicle.damage(maxHealth/10, player.force, "acid", player.character)
+            vehicle.damage(maxHealth/10, data.player.force, "acid", data.player.character)
         end
     end
 end
+
 local data = {player = game.connected_players[1]}
+
 for i=0, 30 do
     remote.call("muppet_streamer", "add_delayed_lua", i*60, string.dump(damageVehicleFunction), data)
 end
@@ -86,12 +91,16 @@ local badVariable = "me"
 local badFunction = function()
     game.print("bad function")
 end
+
 local testFunction = function(data)
     game.print(badVariable)
     badFunction()
 end
+
 remote.call("muppet_streamer", "add_delayed_lua", 60, string.dump(testFunction))
 ```
+
+-------------------------
 
 
 
@@ -109,7 +118,7 @@ remote.call("muppet_streamer", "remove_delayed_lua", [SCHEDULE_ID])
 
 | Argument Name | Required | Details |
 | --- | --- | --- |
-| SCHEDULE_ID | Mandatory | This is the schedule Id that the `add_delayed_lua` remote interface returns. |
+| SCHEDULE_ID | Mandatory | This is the schedule Id that the `remove_delayed_lua` remote interface removes so it doesn't run. |
 
 #### Notes
 
@@ -117,23 +126,26 @@ remote.call("muppet_streamer", "remove_delayed_lua", [SCHEDULE_ID])
 
 #### Example - Concept
 
-A very simple demonstration of adding 3 scheduled functions and then removing the middle one. So that only the first and third print to screen with their 1 second delay between each originally scheduled functions.
+A very simple demonstration of adding 3 scheduled functions and then removing the second one. So that only the first and third print to screen with their 1 second delay between each originally scheduled functions.
 
 ```
 /sc
 local printRunFunction = function(data)
     game.print("run: " .. data.name .. " at: " .. game.tick)
 end
+
 remote.call("muppet_streamer", "add_delayed_lua", 60, string.dump(printRunFunction), {name = "first"})
 local secondScheduledId = remote.call("muppet_streamer", "add_delayed_lua", 120, string.dump(printRunFunction), {name = "second"})
 remote.call("muppet_streamer", "add_delayed_lua", 180, string.dump(printRunFunction), {name = "third"})
+
 game.print("queued time: " .. game.tick)
+
 remote.call("muppet_streamer", "remove_delayed_lua", secondScheduledId)
 ```
 
 #### Example - Cancel later scheduled functions
 
-Every second over 30 seconds we check if the player has no character. Assuming they were playing normally initially this would signify that they have died. Once we discover they have died we create a behemoth worm near their position, which should be their body still. We then remove all future delayed function calls in this series as otherwise every second for the remainder of the 30 seconds that the player remains dead we would add a new worm.
+Every second during 30 seconds we check if the player has no character. Assuming they were playing normally initially this would signify that they have died. Once we discover they have died we create a behemoth worm near their position, which should be their body still. We then remove all future delayed function calls in this series as otherwise for the remainder of the 30 seconds every second that the player remains dead we would add a new worm.
 
 The code is targetting player number 1 in the game. Also this example idea is on the edge of needing a proper mod as really it should react to the players death Factorio event, however, we are instead polling every second to see if they have just died.
 
@@ -142,11 +154,10 @@ In the adding of the 30 delayed functions (1 per second) we add them backwards (
 ```
 /sc
 local playerDiedFunction = function(data)
-    local player = data.player
-    if player.valid then
-        if player.character == nil then
-            local surface = player.surface
-            local wormPosition = surface.find_non_colliding_position("behemoth-worm-turret", player.position, 10, 0.1)
+    if data.player.valid then
+        if data.player.character == nil then
+            local surface = data.player.surface
+            local wormPosition = surface.find_non_colliding_position("behemoth-worm-turret", data.player.position, 10, 0.1)
             if wormPosition ~= nil then
                 surface.create_entity({name="behemoth-worm-turret", position=wormPosition, force="enemy"})
             end
@@ -156,9 +167,130 @@ local playerDiedFunction = function(data)
         end
     end
 end
+
 local data = {player = game.connected_players[1], laterScheduleIds = {}}
+
 for i=30, 0, -1 do
     local scheduleId = remote.call("muppet_streamer", "add_delayed_lua", i*60, string.dump(playerDiedFunction), data)
     data.laterScheduleIds[#data.laterScheduleIds+1] = scheduleId
 end
+```
+
+-------------------------
+
+
+
+# Get delayed Lua function data
+
+This remote interface is the way to get the `data` Lua table of a previously scheduled Lua code function. It's only useful when you later update the data back in to the delayed function with the `set_delayed_lua_data` remote interface.
+
+#### Syntax
+
+```
+remote.call("muppet_streamer", "get_delayed_lua_data", [SCHEDULE_ID])
+```
+
+#### Arguments
+
+| Argument Name | Required | Details |
+| --- | --- | --- |
+| SCHEDULE_ID | Mandatory | This is the schedule Id that the `get_delayed_lua_data` remote interface returns the `data` Lua table from. |
+
+#### Returns
+
+You don't technically have to capture the returned value, but the remote interface's only purpose is to return the `data` Lua table.
+
+| Return order number | Details |
+| --- | --- |
+| First | The `data` Lua table of the delayed Lua function with the provided schedule Id. This will either be a Lua table `{}` or may be `nil` if no data table was set when the delayed function was added, as its an optional argument. |
+
+#### Example - Concept
+
+A very simple demonstration of getting the data from a previously scheduled Lua function. This is entirely an abstract use case, see the `set_delayed_lua_data` examples for real world use cases.
+
+```
+/sc
+local testFunction = function(data)
+    game.print("delayed - name: " .. data.name)
+end
+
+local data = {name = "me"}
+
+local scheduleId = remote.call("muppet_streamer", "add_delayed_lua", 60, string.dump(testFunction), data)
+
+local delayedData = remote.call("muppet_streamer", "get_delayed_lua_data", scheduleId)
+game.print("future scheduled - name: " .. delayedData.name)
+```
+
+-------------------------
+
+
+
+# Set delayed Lua function data
+
+This remote interface is the way to set the `data` Lua table of a previously scheduled Lua code function.
+
+#### Syntax
+
+```
+remote.call("muppet_streamer", "set_delayed_lua_data", [SCHEDULE_ID], [DATA])
+```
+
+#### Arguments
+
+| Argument Name | Required | Details |
+| --- | --- | --- |
+| SCHEDULE_ID | Mandatory | This is the schedule Id that the `set_delayed_lua_data` remote interface set the `data` Lua table for. |
+| DATA | Optional | This is the `data` that will be set for the delayed Lua function. It can either be a Lua table or nil. See `data` for the `add_delayed_lua` remote interface for full details on how this data will be used when the delayed Lua function is executed later on.
+
+#### Example - Concept
+
+A very simple demonstration of getting the data from a previously scheduled Lua function and set it back to update it.
+
+```
+/sc
+local testFunction = function(data)
+    game.print("delayed - name: " .. data.name)
+end
+
+local data = {name = "me"}
+
+local scheduleId = remote.call("muppet_streamer", "add_delayed_lua", 60, string.dump(testFunction), data)
+
+local delayedData = remote.call("muppet_streamer", "get_delayed_lua_data", scheduleId)
+delayedData.name = delayedData.name .. "UPDATED"
+remote.call("muppet_streamer", "set_delayed_lua_data", scheduleId, delayedData)
+```
+
+#### Example - Updating a second delayed function based on the first.
+
+A function runs twice, each delayed by 5 seconds from the previous/start. The function rewards the player based on if the player was in a vehicle 5 seconds before. So while the first 5 second delayed function can have its player vehicle state recorded at initial scheduling time, the second delayed function that runs a further 5 seconds later will need to have its data updated by the first delayed function to record if the player was in a vehicle then. So at 0 seconds the players vehicle state is recorded in to the delayed function scheduled at 5 seconds. During the 5 second delayed function the players current vehicle state is recorded in to the delayed function scheduled at 10 seconds.
+
+```
+/sc
+local rewardPlayerFunction = function(data)
+    if data.player.valid then
+        if data.hadVehicle == true then
+            data.player.insert({name="rocket-fuel", count=10})
+            game.print(game.tick .. " - there was a vehicle recently, so have some fuel")
+        elseif data.hadVehicle == false then
+            data.player.insert({name="exoskeleton-equipment", count=1})
+            game.print(game.tick .. " - no vehicle recently, so have some exoskeleton legs")
+        else
+            game.print(game.tick .. " - failure, no hadVehicle state set")
+        end
+
+        if data.nextScheduledId ~= nil then
+            local delayedData = remote.call("muppet_streamer", "get_delayed_lua_data", data.nextScheduledId)
+            delayedData.hadVehicle = data.player.driving
+            remote.call("muppet_streamer", "set_delayed_lua_data", data.nextScheduledId, delayedData)
+        end
+    end
+end
+
+local player = game.connected_players[1]
+local playerHasVehicle = player.driving
+
+local secondScheduledId = remote.call("muppet_streamer", "add_delayed_lua", 600, string.dump(rewardPlayerFunction), {player = player})
+remote.call("muppet_streamer", "add_delayed_lua", 300, string.dump(rewardPlayerFunction), {player = player, nextScheduledId = secondScheduledId, hadVehicle = playerHasVehicle})
 ```
