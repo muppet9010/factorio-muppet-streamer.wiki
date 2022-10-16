@@ -34,7 +34,9 @@ Details on the options syntax is available on the [Streamer Effect Options Synta
 
 Note: all examples target the player named `muppet9010`, you will need to replace this with your own player's name.
 
-<details><summary>Remote Interface</summary>
+#### Remote Interface
+
+<details><summary>show details</summary>
 <p>
 
 Remote Interface Syntax: `/sc remote.call('muppet_streamer', 'run_command', 'muppet_streamer_spawn_around_player', [OPTIONS TABLE])`
@@ -60,7 +62,9 @@ Further details and more advanced usage of using Remote Interfaces can be found 
 
 
 
-<details><summary>Factorio Command</summary>
+#### Factorio Command
+
+<details><summary>show details</summary>
 <p>
 
 Command Syntax: `/muppet_streamer_spawn_around_player [OPTIONS TABLE AS JSON STRING]`
@@ -100,10 +104,12 @@ Examples:
 
 # Complicated usage examples
 
-<details><summary>Build castle around player</summary>
-<p>
+#### Build castle around player
 
 This makes a small castle like thing around the player with walls, turrets and landmines. As it's all random and it will avoid placing these new things over existing things its not guaranteed in busy areas and may be a a bit wonky. But still a fun example of stacking multiple commands together to give a dynamic and flexible outcome.
+
+<details><summary>show details</summary>
+<p>
 
 ![example](https://github.com/muppet9010/factorio-muppet-streamer/wiki/images/spawn_around_player-castle.png)
 
