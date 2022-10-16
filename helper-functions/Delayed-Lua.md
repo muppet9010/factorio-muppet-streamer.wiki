@@ -8,9 +8,9 @@ local warnPlayerFunction = function(data)
     rendering.draw_text({text="take cover !", surface=data.player.surface, target=data.player.character or data.player.position, scale=2, time_to_live=180, color = {1,1,1}, alignment="center"})
 end
 local player = game.connected_players[1]
-local delay = math.random(6, 10)
-remote.call('muppet_streamer', 'run_command', 'muppet_streamer_schedule_explosive_delivery', {delay=delay, explosiveCount=10, explosiveType="artilleryShell", target=player.name, accuracyRadiusMax=10})
-remote.call("muppet_streamer", "add_delayed_lua", (delay-3)*60, string.dump(warnPlayerFunction), {player=player})
+local delaySeconds = math.random(6, 10)
+remote.call('muppet_streamer', 'run_command', 'muppet_streamer_schedule_explosive_delivery', {delay=delaySeconds, explosiveCount=10, explosiveType="artilleryShell", target=player.name, accuracyRadiusMax=10})
+remote.call("muppet_streamer", "add_delayed_lua", (delaySeconds-3)*60, string.dump(warnPlayerFunction), {player=player})
 ```
 
 -------------------------
