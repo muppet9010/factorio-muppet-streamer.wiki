@@ -1,1 +1,0 @@
-Renamed "# Calling Effect And Code Examples" to "Syntax and Usage Examples".
