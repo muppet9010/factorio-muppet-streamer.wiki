@@ -1,0 +1,1 @@
+- Document example of calling to delay function from within itself. Like I did with biter pet, but have much simpler code around it.
