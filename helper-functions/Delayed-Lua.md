@@ -102,6 +102,31 @@ for i=0, 30 do
 end
 ```
 
+#### Example - Looping Delayed Lua code
+
+Until the player dies remove 50 HP from them every second. No limit on how long this will run for, just until the player doesn't have a character alive any more.
+
+We do this by scheduling one Delayed Lua function that checks if the player is still alive, if they are they suffer 1 damage and the same function text is scheduled again for 1 second later. This utilises the fact that we can safely store the function's text in the `data` and then each time the function is run it can use this initially stored function text to schedule the next Delayed Lua function. Each time the function is run it is a fresh instance from the raw text version and so no persistence exists between the functions, other than the standard persisted `data` object. The code is targetting player number 1 in the game.
+
+```
+/sc
+local damagePlayerFunction = function(delayedData)
+    if delayedData.player.character == nil then
+        game.print(delayedData.player.name .. " died after " .. delayedData.cycles .. " damage cycles !")
+        return
+    end
+    delayedData.player.character.damage(50, delayedData.player.force, "acid")
+    delayedData.cycles = delayedData.cycles + 1
+    game.print(delayedData.player.name .. " damaged " .. delayedData.cycles .. " times")
+    remote.call("muppet_streamer", "add_delayed_lua", 60, delayedData.damagePlayerFunction_asString, delayedData)
+end
+local damagePlayerFunction_asString = string.dump(damagePlayerFunction)
+
+local outerData = {player = game.connected_players[1], damagePlayerFunction_asString = damagePlayerFunction_asString, cycles = 0}
+
+remote.call("muppet_streamer", "add_delayed_lua", 60, damagePlayerFunction_asString, outerData)
+```
+
 #### Example - Bad data passing
 
 A demonstration of passing bad data in to the delayed function code. These bad things are all titled `bad`. While they will work if you run the lua code directly, they won't survive the stringify process to store the delayed function in Factorio to make it save/load safe.
