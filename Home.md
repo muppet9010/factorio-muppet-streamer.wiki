@@ -192,19 +192,11 @@ This is the same as if the force had researched the vanilla Factorio constructio
 
 ---------------------
 
----------------------
-
----------------------
-
 
 
 #### All Units Can Open Gates
 
 Makes all units able to open friendly gates, as by default biters can not. Useful when adding friendly biters to the player's team so these biters don't get stuck inside your walls and gates. As you'd surely microchip your beloved pets so they can transit your base perimeter smoothly.
-
----------------------
-
----------------------
 
 ---------------------
 
