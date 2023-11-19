@@ -218,6 +218,29 @@ Game settings that the mod provides an easy way to manage via mod settings.
 
 
 
+Utility Prototypes
+==============
+
+Helpful prototypes that can be useful when doing adhoc things for streams and integrations effects.
+
+
+
+#### Invisible Blocking Entities
+
+Invisible blocking entities that can be used to block different entity types.
+
+Usage details: [GitHub Wiki](https://github.com/muppet9010/factorio-muppet-streamer/wiki/Invisible-Blocking-Entities)
+
+
+
+---------------------
+
+---------------------
+
+---------------------
+
+
+
 General Usage Notes
 ================
 
