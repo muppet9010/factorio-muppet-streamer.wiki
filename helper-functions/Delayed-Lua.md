@@ -169,6 +169,14 @@ remote.call("muppet_streamer", "remove_delayed_lua", [SCHEDULE_ID])
 | --- | --- | --- |
 | SCHEDULE_ID | Mandatory | This is the schedule Id that the `remove_delayed_lua` remote interface removes so it doesn't run. |
 
+#### Returns
+
+None of the returned values have to be captured in to a variable, unless you actively want to check for the successful removal.
+
+| Returned order number | Details |
+| --- | --- |
+| First | If a delayed Lua function with the provide scheduleId existed and was removed or not. Returns a `boolean`` value. |
+
 #### Notes
 
 - A trick to remove a series of later delayed Lua functions is to add them backwards (latest first). Then you can store the Id of each additional scheduled function and pass this in to the next function scheduled. This lets the earlier run functions know about the later queued functions. See the `Example - Cancel later scheduled functions` for demonstration.
@@ -291,6 +299,14 @@ remote.call("muppet_streamer", "set_delayed_lua_data", [SCHEDULE_ID], [DATA])
 | --- | --- | --- |
 | SCHEDULE_ID | Mandatory | This is the schedule Id that the `set_delayed_lua_data` remote interface set the `data` Lua table for. |
 | DATA | Optional | This is the `data` that will be set for the delayed Lua function. It can either be a Lua table or nil. See `data` for the `add_delayed_lua` remote interface for full details on how this data will be used when the delayed Lua function is executed later on.
+
+#### Returns
+
+None of the returned values have to be captured in to a variable, unless you actively want to check for the successful update.
+
+| Returned order number | Details |
+| --- | --- |
+| First | If a delayed Lua function with the provide scheduleId existed and was updated or not. Returns a `boolean`` value. |
 
 #### Example - Concept
 
