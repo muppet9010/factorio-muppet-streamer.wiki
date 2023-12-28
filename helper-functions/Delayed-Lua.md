@@ -371,7 +371,7 @@ remote.call("muppet_streamer", "set_delayed_lua_data", firstScheduledId, firstSc
 
 # Rich features using Delayed Lua
 
-I have previously developed some complex features for streamers using Delayed Lua. These are highly customisable via the user and entire sections of the feature could be removed or added to as desired.
+I have previously developed some complex features for streamers using Delayed Lua. These are highly customisable by the user, and entire sections of the feature could be removed or added to as desired.
 [Muppet's features made with Delayed Lua (separate github)](https://github.com/muppet9010/Factorio-Integration-Lua-Snippets)
 
 ## Biter Pet
@@ -399,9 +399,6 @@ This script has some features over a simple biter creation command:
 # Code development and testing notes
 
 - If using the Factorio Modding Tool Kit extension and running Factorio within Visual Studio Code then you can add a breakpoint in to a Lua script using: `__DebugAdapter.breakpoint()`
-- The functionString in the examples are delimited by `[==[` and `]==]`, however you can use other valid Lua string delimiters. The traditional `"` with escaping inner quotes would look like:
-```
-local functionString = "function(delayedData) game.print(delayedData.name .. \" is great!\") end"
-```
+- The functionString in the examples are delimited by `[==[` and `]==]`, however you can use other valid Lua string delimiters. The traditional `"` with escaping inner quotes would look like: `local functionString = "function(delayedData) game.print(delayedData.name .. \" is great!\") end"`
 - During development and testing of Lua code the functionString can be run directly and then copied into the functionString. Just make sure that all variables and scopes/contexts are considered. An approach to this is to prefix variable names used both outside and within the functionString differently. In the Bad Data Passing example in this page I prefix the inner variable names with `_`. I also do this in my larger real world use cases such as [Biter Pets (separate github)](https://github.com/muppet9010/Factorio-Integration-Lua-Snippets/blob/master/Biter%20Pet/Usage%20Details.md).
 - The advantage of doing features via Delayed Lua over a mod is when extreme flexibility is desired. For example I use them when creating things that multiple streamers want to use, but each one has varying desires. I don't have to make either a mod per streamer or a single mod that supported every possible combination a streamer may desire. Each streamer could change any part they wished, add or remove parts from them.
